@@ -6,5 +6,41 @@
   "schedule": ["* * 1,15 * *"],
   "lockFileMaintenance": {
     "schedule": ["* * 1,15 * *"]
-  }
+  },
+  "customManagers": [
+    {
+      "description": "Update the python base image version passed as a docker build arg",
+      "customType": "regex",
+      "managerFilePatterns": ["/^taskcluster/kinds/docker-image/kind\\.yml$/", "/^docker-compose\\.yml$/"],
+      "matchStrings": ["(?:PYTHON_VERSION:|&python_version) \"(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "python"
+    },
+    {
+      "description": "Update the uv image version passed as a docker build arg",
+      "customType": "regex",
+      "managerFilePatterns": ["/^taskcluster/kinds/docker-image/kind\\.yml$/", "/^docker-compose\\.yml$/"],
+      "matchStrings": ["(?:UV_VERSION:|&uv_version) \"(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "ghcr.io/astral-sh/uv"
+    },
+    {
+      "description": "Update the node base image version passed as a docker build arg",
+      "customType": "regex",
+      "managerFilePatterns": ["/^taskcluster/kinds/docker-image/kind\\.yml$/", "/^docker-compose\\.yml$/"],
+      "matchStrings": ["NODE_VERSION: \"(?<currentValue>[^\"@]+)@(?<currentDigest>sha256:[a-f0-9]+)\""],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "node"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Python minor and node major versions are baked into task names (python312, node26, tests-*-python-312, ...) across kinds; bump those by hand",
+      "matchManagers": ["custom.regex"],
+      "matchFileNames": ["taskcluster/kinds/docker-image/kind.yml", "docker-compose.yml"],
+      "matchPackageNames": ["python", "node"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    }
+  ]
 }

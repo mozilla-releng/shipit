@@ -10,27 +10,31 @@ transforms:
     - taskgraph.transforms.cached_tasks:transforms
     - taskgraph.transforms.task:transforms
 
+meta:
+    - &python_version "3.12@sha256:9dd21fafb95870b99f9faa703a947d08feeb673048ad556e92ce503d0c086a95"
+    - &uv_version "0.7.9@sha256:563b73ab264117698521303e361fb781a0b421058661b4055750b6c822262d1e"
+
 tasks:
     python312:
         definition: python
         args:
-            PYTHON_VERSION: "3.12.8"
-            UV_VERSION: "0.7.9"
+            PYTHON_VERSION: *python_version
+            UV_VERSION: *uv_version
     node26:
         definition: node
         args:
-            NODE_VERSION: "26"
+            NODE_VERSION: "26@sha256:6d0ae40489ede3f88e546051a5cfb39e4f84390909f8966590da1956b37ad65c"
     fetch: {}
     skopeo: {}
     shipit-admin:
         definition: shipit
         args:
-            PYTHON_VERSION: "3.12"
-            UV_VERSION: "0.7.9"
+            PYTHON_VERSION: *python_version
+            UV_VERSION: *uv_version
             APP_TYPE: admin
     shipit-public:
         definition: shipit
         args:
-            PYTHON_VERSION: "3.12"
-            UV_VERSION: "0.7.9"
+            PYTHON_VERSION: *python_version
+            UV_VERSION: *uv_version
             APP_TYPE: public
