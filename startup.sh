@@ -23,8 +23,11 @@ for project in "app-services" "enterprise" "gecko" "mobile" "mozillavpn" "xpi"; 
 done
 
 function signin {
-    scope_str=$(IFS=$'\n' ; echo "${scopes[*]}")
-    eval "$(taskcluster signin --scope="$scope_str")"
+    local scope_args=()
+    for scope in "${scopes[@]}"; do
+        scope_args+=(-s "$scope")
+    done
+    eval "$(taskcluster signin "${scope_args[@]}")"
 }
 
 if [[ -z "${TASKCLUSTER_CLIENT_ID}" ]]; then
