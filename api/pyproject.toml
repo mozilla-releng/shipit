@@ -12,7 +12,7 @@ dependencies = [
     "flask_talisman",
     "mozilla-version~=5.0",
     "python-decouple",
-    "sentry-sdk[flask]",
+    "sentry-sdk[flask]>=3",
     "slugid",
     "sqlalchemy>=2.1",
     "psycopg[binary]",

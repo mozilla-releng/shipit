@@ -9,7 +9,7 @@ import sys
 
 import sentry_sdk
 from dockerflow.logging import MozlogFormatter
-from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger
+from sentry_sdk.integrations.logging import LoggingIntegration, ignore_logger_for_events
 from sentry_sdk.integrations.starlette import StarletteIntegration
 
 
@@ -60,15 +60,20 @@ def configure_logging():
 def configure_sentry(environment, sentry_dsn):
     # dockerflow logs exceptions as error, including those that turn into a 4xx
     # Tell sentry to not create alert from those, we'll get one for actual errors
-    ignore_logger("request.summary")
+    ignore_logger_for_events("request.summary")
     # connexion logs at error level when a request carries a query parameter or
     # body property that matches a function argument but isn't in the spec for
     # that operation (e.g. `GET /releases/foo?name=bar`).  That's client input,
     # not a server bug, and the request is still handled normally.
-    ignore_logger("connexion.decorators.parameter")
+    ignore_logger_for_events("connexion.decorators.parameter")
     sentry_sdk.init(
         dsn=sentry_dsn,
         environment=environment,
-        integrations=[LoggingIntegration(), StarletteIntegration()],
+        integrations=[
+            # Turn error logs into sentry events, and don't send log records
+            # to sentry as Sentry Logs.
+            LoggingIntegration(level=None, event_level=logging.ERROR),
+            StarletteIntegration(),
+        ],
         auto_enabling_integrations=False,
     )
