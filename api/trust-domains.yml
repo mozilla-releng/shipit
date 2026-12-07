@@ -18,6 +18,7 @@ gecko:
   - https://hg.mozilla.org/releases/mozilla-esr115
   - https://hg.mozilla.org/releases/mozilla-esr153
   - https://hg.mozilla.org/try
+  - https://github.com/mozilla-firefox/firefox-dev
 mobile:
   - https://github.com/mozilla-mobile/firefox-android
   - https://github.com/mozilla-releng/staging-firefox-android

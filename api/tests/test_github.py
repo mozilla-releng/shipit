@@ -23,7 +23,16 @@ def test_list_github_branches(responses):
             "data": {
                 "repository": {
                     "refs": {
-                        "nodes": [{"name": "foo", "target": {"committedDate": "1"}}, {"name": "bar", "target": {"committedDate": "2"}}],
+                        "nodes": [
+                            {
+                                "name": "foo",
+                                "target": {"committedDate": "1", "oid": "r1", "messageHeadline": "msg foo", "author": {"name": "A", "email": "a@x"}},
+                            },
+                            {
+                                "name": "bar",
+                                "target": {"committedDate": "2", "oid": "r2", "messageHeadline": "msg bar", "author": {"name": "A", "email": "a@x"}},
+                            },
+                        ],
                         "pageInfo": {"hasNextPage": True, "endCursor": "abc"},
                     }
                 }
@@ -36,7 +45,12 @@ def test_list_github_branches(responses):
             "data": {
                 "repository": {
                     "refs": {
-                        "nodes": [{"name": "baz", "target": {"committedDate": "3"}}],
+                        "nodes": [
+                            {
+                                "name": "baz",
+                                "target": {"committedDate": "3", "oid": "r3", "messageHeadline": "msg baz", "author": {"name": "A", "email": "a@x"}},
+                            }
+                        ],
                         "pageInfo": {"hasNextPage": False, "endCursor": "def"},
                     }
                 }
@@ -49,7 +63,11 @@ def test_list_github_branches(responses):
 
     print("Dumping for copy/paste:")
     pprint(repos)
-    assert repos == [{"committer_date": "1", "name": "foo"}, {"committer_date": "2", "name": "bar"}, {"committer_date": "3", "name": "baz"}]
+    assert repos == [
+        {"author": "A <a@x>", "committer_date": "1", "message": "msg foo", "name": "foo", "revision": "r1"},
+        {"author": "A <a@x>", "committer_date": "2", "message": "msg bar", "name": "bar", "revision": "r2"},
+        {"author": "A <a@x>", "committer_date": "3", "message": "msg baz", "name": "baz", "revision": "r3"},
+    ]
 
 
 def test_get_file_from_github(responses):
