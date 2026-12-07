@@ -25,7 +25,6 @@
   "name": "shipit-ui",
   "version": "1.0.0",
   "description": "Shipit React Material-UI",
-  "main": "index.jsx",
   "license": "MIT",
   "dependencies": {
     "@auth0/auth0-react": "^2.3.0",
