@@ -1,26 +1,10 @@
 import lazy from './utils/lazy';
 
-const Releases = lazy(
-  () => import(/* webpackChunkName: 'Releases' */ './views/Releases'),
-);
-const NewRelease = lazy(
-  () => import(/* webpackChunkName: 'NewRelease' */ './views/NewRelease'),
-);
-const NewXPIRelease = lazy(
-  () => import(/* webpackChunkName: 'NewXPIRelease' */ './views/NewXPIRelease'),
-);
-const NewMergeAutomation = lazy(
-  () =>
-    import(
-      /* webpackChunkName: 'NewMergeAutomation' */ './views/NewMergeAutomation'
-    ),
-);
-const ListMergeAutomation = lazy(
-  () =>
-    import(
-      /* webpackChunkName: 'ListMergeAutomation' */ './views/ListMergeAutomation'
-    ),
-);
+const Releases = lazy(() => import('./views/Releases'));
+const NewRelease = lazy(() => import('./views/NewRelease'));
+const NewXPIRelease = lazy(() => import('./views/NewXPIRelease'));
+const NewMergeAutomation = lazy(() => import('./views/NewMergeAutomation'));
+const ListMergeAutomation = lazy(() => import('./views/ListMergeAutomation'));
 
 export default [
   {
