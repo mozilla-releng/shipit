@@ -1,4 +1,4 @@
-module.exports = {
+export default {
   TASKCLUSTER_ROOT_URL: 'https://firefox-ci-tc.services.mozilla.com',
   TREEHERDER_URL: 'https://treeherder.mozilla.org',
   AUTH0: {
