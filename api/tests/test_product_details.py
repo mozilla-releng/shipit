@@ -17,6 +17,7 @@ from sqlalchemy import engine, event
 import shipit_api.admin.product_details
 from shipit_api.admin.product_details import fetch_l10n_data, rebuild
 from shipit_api.common.models import NightlyRelease, Release, Version
+from shipit_api.common.product import Product
 
 
 # product_details uses a postgresql-specific "split_part" sql function
@@ -187,6 +188,9 @@ async def test_rebuild(app, tmp_path):
     nightly_build_2 = NightlyRelease(
         product="firefox", channel="nightly", version="135.0a1", buildid="20241225093000", locales=list(L10N_CHANGESETS.keys()) + ["en-US", "zz"]
     )
+    tb_nightly_build = NightlyRelease(
+        product="thunderbird", channel="nightly", version="135.0a1", buildid="20241225093000", locales=list(L10N_CHANGESETS.keys()) + ["en-US", "zz"]
+    )
     app.app.db.session.add(fxnightly)
     app.app.db.session.add(tbnightly)
     app.app.db.session.add(deved)
@@ -194,6 +198,7 @@ async def test_rebuild(app, tmp_path):
     app.app.db.session.add(release)
     app.app.db.session.add(nightly_build_1)
     app.app.db.session.add(nightly_build_2)
+    app.app.db.session.add(tb_nightly_build)
     app.app.db.session.commit()
     with (
         mock.patch("shipit_api.common.config.PRODUCT_DETAILS_DIR", tmp_path / "product-details"),
@@ -301,6 +306,14 @@ async def test_rebuild(app, tmp_path):
     # "zz" only appears in the newer nightly build, and in no release channel
     assert locales["zz"]["first_release"] == {"nightly": {"version": "135.0a1", "buildid": "20241225093000"}}
 
+    with (parent / "thunderbird_history_locales.json").open() as f:
+        tb_locales = json.load(f)
+    assert "en-US" not in tb_locales
+    assert tb_locales["zz"]["first_release"] == {"nightly": {"version": "135.0a1", "buildid": "20241225093000"}}
+    assert tb_locales["ach"]["first_release"]["nightly"] == {"version": "135.0a1", "buildid": "20241225093000"}
+    # Thunderbird has no aurora channel
+    assert all("aurora" not in data["first_release"] for data in tb_locales.values())
+
 
 def build_old_product_details(l10n_files):
     return {f"1.0/l10n/{name}.json": {"locales": {locale: {"changeset": "default"} for locale in locales}} for name, locales in l10n_files.items()}
@@ -372,7 +385,7 @@ def test_get_firefox_locales():
         ]
     )
 
-    result = shipit_api.admin.product_details.get_firefox_locales(firefox_releases, releases_l10n, old_product_details, nightly_releases)
+    result = shipit_api.admin.product_details.get_locales(Product.FIREFOX, firefox_releases, releases_l10n, old_product_details, nightly_releases)
 
     # dropped after esr128
     assert "as" not in result
@@ -404,7 +417,7 @@ def test_get_firefox_locales():
     }
 
 
-def test_get_firefox_nightly_locales_stops_early():
+def test_get_nightly_locales_stops_early():
     # newest-first; "af" (the only locale of interest) is continuous in the two
     # newest builds, then disappears in 58.0a1. At that point the result is fully
     # determined and any older build is irrelevant, so it must never be fetched.
@@ -423,7 +436,75 @@ def test_get_firefox_nightly_locales_stops_early():
             consumed.append(buildid)
             yield NightlyRelease(product="firefox", channel="nightly", version=version, buildid=buildid, locales=locales)
 
-    result = shipit_api.admin.product_details.get_firefox_nightly_locales(build_stream())
+    result = shipit_api.admin.product_details.get_nightly_locales(build_stream())
 
     assert result["af"]["first_release"] == {"nightly": {"version": "59.0a1", "buildid": "20180200000000"}}
     assert consumed == ["20180300000000", "20180200000000", "20180100000000"]
+
+
+def build_thunderbird_releases(entries):
+    return {
+        "releases": {
+            f"thunderbird-{version}": {
+                "category": category,
+                "product": "thunderbird",
+                "build_number": build_number,
+                "version": version.replace("esr", ""),
+            }
+            for version, category, build_number in entries
+        }
+    }
+
+
+def test_get_thunderbird_locales():
+    nightly_releases = [
+        NightlyRelease(product="thunderbird", channel="nightly", version="136.0a1", buildid="20250200000000", locales=["af", "de", "en-US", "fr"]),
+        NightlyRelease(product="thunderbird", channel="nightly", version="135.0a1", buildid="20250100000000", locales=["af", "de", "en-US"]),
+    ]
+    thunderbird_releases = build_thunderbird_releases(
+        [
+            ("134.0b1", "dev", 1),
+            ("133.0", "major", 2),
+            ("128.0esr", "major", 1),
+            ("128.1.0esr", "stability", 1),
+            # older than the first version we expect to have l10n information for
+            ("17.0.2", "stability", 1),
+        ]
+    )
+    old_product_details = build_old_product_details(
+        {
+            "Thunderbird-134.0b1-build1": ["de"],
+            "Thunderbird-133.0-build2": ["af", "de", "fr"],
+            "Thunderbird-128.0esr-build1": ["de"],
+            "Thunderbird-128.1.0esr-build1": ["de", "fr"],
+        }
+    )
+
+    result = shipit_api.admin.product_details.get_locales(Product.THUNDERBIRD, thunderbird_releases, {}, old_product_details, nightly_releases)
+
+    assert "en-US" not in result
+    # Thunderbird has no aurora channel
+    assert all("aurora" not in data["first_release"] for data in result.values())
+    assert result["de"]["first_release"] == {
+        "nightly": {"version": "135.0a1", "buildid": "20250100000000"},
+        "beta": {"version": "134.0b1", "build_number": 1},
+        "release": {"version": "133.0", "build_number": 2},
+        "esr": {"version": "128.0esr", "build_number": 1},
+    }
+    # "af" is only in the newest nightly and the newest release
+    assert result["af"]["first_release"] == {
+        "nightly": {"version": "135.0a1", "buildid": "20250100000000"},
+        "release": {"version": "133.0", "build_number": 2},
+    }
+    assert result["fr"]["first_release"] == {
+        "nightly": {"version": "136.0a1", "buildid": "20250200000000"},
+        "release": {"version": "133.0", "build_number": 2},
+        "esr": {"version": "128.1.0esr", "build_number": 1},
+    }
+
+
+def test_get_thunderbird_locales_requires_recent_l10n_data():
+    thunderbird_releases = build_thunderbird_releases([("133.0", "major", 2)])
+
+    with pytest.raises(Exception, match="Couldn't find l10n information for version: 133.0"):
+        shipit_api.admin.product_details.get_locales(Product.THUNDERBIRD, thunderbird_releases, {}, {}, [])

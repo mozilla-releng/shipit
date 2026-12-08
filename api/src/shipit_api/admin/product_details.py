@@ -40,6 +40,9 @@ from shipit_api.common.product import Product, ProductCategory
 logger = logging.getLogger(__name__)
 
 AURORA_FIRST_VERSION = "54.0b11"
+# The oldest major version of each product for which l10n information is consistently
+# available. Releases older than this are skipped when they have none; newer ones must have it.
+LOCALE_HISTORY_MIN_VERSIONS = {Product.FIREFOX: 40, Product.THUNDERBIRD: 40}
 NIGHTLY_RELEASES_BATCH_SIZE = 1000
 
 File = str
@@ -114,7 +117,7 @@ ThunderbirdVersions = TypedDict(
 )
 FirstRelease = TypedDict("FirstRelease", {"version": typing.Required[str], "buildid": str, "build_number": int}, total=False)
 LocaleFirstReleases = TypedDict("LocaleFirstReleases", {"first_release": typing.Dict[str, FirstRelease]})
-FirefoxLocales = typing.Dict[str, LocaleFirstReleases]
+ProductLocales = typing.Dict[str, LocaleFirstReleases]
 IndexListing = str
 ProductDetails = typing.Dict[
     File,
@@ -129,7 +132,7 @@ ProductDetails = typing.Dict[
         L10n,
         Languages,
         ThunderbirdVersions,
-        FirefoxLocales,
+        ProductLocales,
         IndexListing,
     ],
 ]
@@ -1140,15 +1143,15 @@ def first_continuous_releases(releases: typing.Iterable[tuple[FirstRelease, list
     return last_releases
 
 
-def get_firefox_nightly_locales(nightly_releases: typing.Iterable[shipit_api.common.models.NightlyRelease]) -> FirefoxLocales:
+def get_nightly_locales(nightly_releases: typing.Iterable[shipit_api.common.models.NightlyRelease]) -> ProductLocales:
     """Generate the first version each locale has been continuously available on
     for nightly releases.
     """
-    result: FirefoxLocales = {}
+    result: ProductLocales = {}
 
     def yield_releases() -> typing.Iterable[tuple[FirstRelease, list[str]]]:
         # `first_continuous_releases` needs to work with these releases (which are NightlyRelease
-        # objects) and non-NightlyReleases (in order to implement `get_firefox_release_locales`);
+        # objects) and non-NightlyReleases (in order to implement `get_release_locales`);
         # munge these releases into a generic format to accommodate this
         for nr in nightly_releases:
             # copy to avoid mutating the database object
@@ -1165,15 +1168,15 @@ def get_firefox_nightly_locales(nightly_releases: typing.Iterable[shipit_api.com
     return result
 
 
-def get_firefox_release_locales(
-    firefox_releases: Releases, releases_l10n: dict[shipit_api.common.models.Release, ReleaseL10ns], old_product_details: ProductDetails
-) -> FirefoxLocales:
+def get_release_locales(
+    product: Product, releases: Releases, releases_l10n: dict[shipit_api.common.models.Release, ReleaseL10ns], old_product_details: ProductDetails
+) -> ProductLocales:
     """Generate the first version each locale has been continuously available
     on for non-Nightly releases.
     """
     channels = {}
     # Combine release information with locales for each release
-    for product_with_version, details in firefox_releases["releases"].items():
+    for product_with_version, details in releases["releases"].items():
         version = product_with_version.split("-", 1)[1]
         build_number = details["build_number"]
         channel = get_channel(version, details["category"])
@@ -1193,18 +1196,18 @@ def get_firefox_release_locales(
                     locales = l10n_changesets.keys()
 
         if locales is None:
-            # We don't have consistently available l10n information for versions < 40
+            # We don't have consistently available l10n information for old versions
             # Don't error out unless we're missing data for newer versions
-            if parse_version(Product.FIREFOX, version).major_number < 40:
+            if parse_version(product, version).major_number < LOCALE_HISTORY_MIN_VERSIONS[product]:
                 continue
 
             raise Exception(f"Couldn't find l10n information for version: {version}")
 
         release_metadata = {"version": version, "build_number": build_number}
-        channels.setdefault(channel, []).append((parse_version(Product.FIREFOX, version), release_metadata, locales))
+        channels.setdefault(channel, []).append((parse_version(product, version), release_metadata, locales))
 
     # Find the first continuous release for each locale + channel (except `aurora`)
-    result: FirefoxLocales = {}
+    result: ProductLocales = {}
     for channel, release_tuples in channels.items():
         release_tuples.sort(key=lambda item: item[0], reverse=True)
         ordered = [(release, locales) for _, release, locales in release_tuples]
@@ -1213,6 +1216,10 @@ def get_firefox_release_locales(
                 continue
 
             result.setdefault(locale, {"first_release": {}})["first_release"][channel] = release
+
+    # Only Firefox has an aurora channel
+    if product is not Product.FIREFOX:
+        return result
 
     # Populate `first_release` for the aurora channel, which is a snowflake.
     # Prior to 54.0b11 it was more like a secondary Nightly channel of Firefox with
@@ -1235,21 +1242,23 @@ def get_firefox_release_locales(
     return result
 
 
-def get_firefox_locales(
-    firefox_releases: Releases,
+def get_locales(
+    product: Product,
+    releases: Releases,
     releases_l10n: dict[shipit_api.common.models.Release, ReleaseL10ns],
     old_product_details: ProductDetails,
-    nightly_releases: typing.List[shipit_api.common.models.NightlyRelease],
-) -> FirefoxLocales:
+    nightly_releases: typing.Iterable[shipit_api.common.models.NightlyRelease],
+) -> ProductLocales:
     """Generate the first version each locale has been continuously available on
-    for each Firefox channel (nightly, aurora, beta, release).
+    for each channel of the given product (nightly, beta, release, esr, and
+    aurora for Firefox).
 
     The data returned from this function is in the format required by
-    `firefox_history_locales.json`.
+    `firefox_history_locales.json` and `thunderbird_history_locales.json`.
     """
 
-    nightly_locales = get_firefox_nightly_locales(nightly_releases)
-    release_locales = get_firefox_release_locales(firefox_releases, releases_l10n, old_product_details)
+    nightly_locales = get_nightly_locales(nightly_releases)
+    release_locales = get_release_locales(product, releases, releases_l10n, old_product_details)
 
     return merge_or_raise.merge(nightly_locales, release_locales)
 
@@ -1370,9 +1379,10 @@ async def rebuild(
     firefox_nightly_version = get_product_channel_version(db_session, "firefox", "nightly")
     thunderbird_nightly_version = get_product_channel_version(db_session, "thunderbird", "nightly")
 
-    # get all firefox nightly builds (with their locales) for firefox_history_locales.json
-    logger.info("Getting firefox nightly releases from the database")
+    # get all nightly builds (with their locales) for the *_history_locales.json files
+    logger.info("Getting firefox and thunderbird nightly releases from the database")
     firefox_nightly_releases = get_nightly_releases_from_db(db_session, "firefox", "nightly")
+    thunderbird_nightly_releases = get_nightly_releases_from_db(db_session, "thunderbird", "nightly")
 
     # Also fetch latest nightly builds with their L10N info
     nightly_builds = [
@@ -1422,6 +1432,8 @@ async def rebuild(
     # (unlike all of the other data below, which is only used for creation of a single
     # file.)
     firefox_releases = get_releases(breakpoint_version, [Product.FIREFOX], releases, old_product_details)
+    # likewise for `thunderbird_history_locales.json`
+    thunderbird_releases = get_releases(breakpoint_version, [Product.THUNDERBIRD], releases, old_product_details)
 
     # combine old and new data
     product_details: ProductDetails = {
@@ -1444,7 +1456,7 @@ async def rebuild(
             breakpoint_version, Product.FIREFOX, combined_releases, combined_l10n, old_product_details, firefox_nightly_version, thunderbird_nightly_version
         ),
         "firefox_versions.json": await get_firefox_versions(releases, firefox_nightly_version),
-        "firefox_history_locales.json": get_firefox_locales(firefox_releases, releases_l10n, old_product_details, firefox_nightly_releases),
+        "firefox_history_locales.json": get_locales(Product.FIREFOX, firefox_releases, releases_l10n, old_product_details, firefox_nightly_releases),
         "languages.json": get_languages(old_product_details),
         "mobile_android.json": get_releases(breakpoint_version, [Product.FENNEC, Product.FENIX, Product.FIREFOX_ANDROID], releases, old_product_details),
         "mobile_details.json": get_mobile_details(releases, firefox_nightly_version),
@@ -1456,10 +1468,13 @@ async def rebuild(
             breakpoint_version, Product.FENNEC, ProductCategory.STABILITY, releases, old_product_details
         ),
         "mobile_versions.json": get_mobile_versions(releases, firefox_nightly_version),
-        "thunderbird.json": get_releases(breakpoint_version, [Product.THUNDERBIRD], releases, old_product_details),
+        "thunderbird.json": thunderbird_releases,
         "thunderbird_beta_builds.json": get_thunderbird_beta_builds(),
         "thunderbird_history_development_releases.json": get_release_history(
             breakpoint_version, Product.THUNDERBIRD, ProductCategory.DEVELOPMENT, releases, old_product_details
+        ),
+        "thunderbird_history_locales.json": get_locales(
+            Product.THUNDERBIRD, thunderbird_releases, releases_l10n, old_product_details, thunderbird_nightly_releases
         ),
         "thunderbird_history_major_releases.json": get_release_history(
             breakpoint_version, Product.THUNDERBIRD, ProductCategory.MAJOR, releases, old_product_details
