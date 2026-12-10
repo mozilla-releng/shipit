@@ -724,6 +724,19 @@ def get_firefox_esr_next_version(releases: typing.List[shipit_api.common.models.
         return get_latest_version(releases, product, branch)
 
 
+def get_string_freeze_date(schedule: typing.Dict[str, str]) -> str:
+    # non-production environments often have out of date versions in them.
+    # Because of this, and the fact that whattrainisitnow doesn't return
+    # some schedule information for old versions, we only hard-require
+    # `string_freeze` for production. For other channels, we simply make up
+    # a plausible date.
+    if "string_freeze" in schedule or os.environ.get("APP_CHANNEL") == "production":
+        return iso_to_ymd(schedule["string_freeze"])
+    string_freeze_date = dt_to_ymd(from_isoformat(schedule["merge_day"]) - timedelta(days=1))
+    logger.warning(f"No string_freeze in the {schedule['version']} release schedule, assuming {string_freeze_date} (the day before merge day)")
+    return string_freeze_date
+
+
 @backoff.on_exception(backoff.expo, (aiohttp.ClientError, asyncio.TimeoutError), max_time=60)
 async def fetch_firefox_release_schedule_data(
     releases: typing.List[shipit_api.common.models.Release], session: aiohttp.ClientSession, firefox_nightly_version: str
@@ -766,10 +779,10 @@ async def fetch_firefox_release_schedule_data(
     else:
         first_release_after_last_merge_date = releases_after_last_merge_date[0]
         last_release_date = dt_to_ymd(first_release_after_last_merge_date.completed)
-    last_stringfreeze_date = iso_to_ymd(previous_nightly_version_schedule["string_freeze"])
+    last_stringfreeze_date = get_string_freeze_date(previous_nightly_version_schedule)
     next_merge_date = iso_to_ymd(current_nightly_version_schedule["merge_day"])
     next_release_date = dt_to_ymd(from_isoformat(current_nightly_version_schedule["merge_day"]) + timedelta(days=1))
-    next_stringfreeze_date = iso_to_ymd(current_nightly_version_schedule["string_freeze"])
+    next_stringfreeze_date = get_string_freeze_date(current_nightly_version_schedule)
     return {
         "LAST_MERGE_DATE": last_merge_date,
         "LAST_RELEASE_DATE": last_release_date,
