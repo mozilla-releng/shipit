@@ -349,6 +349,36 @@ def build_releases_l10n(entries):
     }
 
 
+FULL_SCHEDULE = {"version": "163.0", "string_freeze": "2026-12-02 00:00:00+00:00", "merge_day": "2026-12-03 16:00:00+00:00"}
+TRIMMED_SCHEDULE = {"version": "154.0", "merge_day": "2026-07-21 00:00:00+00:00"}
+
+
+@pytest.mark.parametrize(
+    "app_channel,schedule,expected",
+    (
+        pytest.param("production", FULL_SCHEDULE, "2026-12-02", id="production, full schedule"),
+        pytest.param("dev", FULL_SCHEDULE, "2026-12-02", id="dev, full schedule"),
+        pytest.param("local", FULL_SCHEDULE, "2026-12-02", id="local, full schedule"),
+        pytest.param("dev", TRIMMED_SCHEDULE, "2026-07-20", id="dev, trimmed schedule"),
+        pytest.param("local", TRIMMED_SCHEDULE, "2026-07-20", id="local, trimmed schedule"),
+        pytest.param("staging", TRIMMED_SCHEDULE, "2026-07-20", id="staging, trimmed schedule"),
+        pytest.param(None, TRIMMED_SCHEDULE, "2026-07-20", id="no channel, trimmed schedule"),
+    ),
+)
+def test_get_string_freeze_date(monkeypatch, app_channel, schedule, expected):
+    if app_channel is None:
+        monkeypatch.delenv("APP_CHANNEL", raising=False)
+    else:
+        monkeypatch.setenv("APP_CHANNEL", app_channel)
+    assert shipit_api.admin.product_details.get_string_freeze_date(schedule) == expected
+
+
+def test_get_string_freeze_date_requires_string_freeze_in_production(monkeypatch):
+    monkeypatch.setenv("APP_CHANNEL", "production")
+    with pytest.raises(KeyError, match="string_freeze"):
+        shipit_api.admin.product_details.get_string_freeze_date(TRIMMED_SCHEDULE)
+
+
 def test_get_firefox_locales():
     nightly_releases = [
         NightlyRelease(product="firefox", channel="nightly", version="56.0a1", buildid="20170200000000", locales=["af", "de", "en-US", "fr"]),
