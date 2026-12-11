@@ -15,7 +15,7 @@ from taskcluster.exceptions import TaskclusterRestFailure
 
 from backend_common import get_trust_domains
 from backend_common.taskcluster import get_service
-from shipit_api.admin.github import extract_github_repo_owner_and_name
+from shipit_api.admin.github import extract_github_repo_owner_and_name, is_github_url
 from shipit_api.common.config import SUPPORTED_FLAVORS
 from shipit_api.common.models import XPIRelease
 
@@ -49,7 +49,10 @@ def get_trust_domain(repo_url, product):
 @lru_cache(maxsize=2048)
 def find_decision_task_id(repo_url, project, revision, product):
     trust_domain = get_trust_domain(repo_url, product)
-    if trust_domain in ("app-services", "enterprise", "mobile", "mozillavpn"):
+    if is_github_url(repo_url):
+        # GitHub projects are indexed under the repository name, not the
+        # branch: releases can come from arbitrary branches (e.g. `mach try`
+        # pushes to firefox-dev create `user/<name>/<branch>` branches).
         _, project = extract_github_repo_owner_and_name(repo_url)
 
     decision_name = "decision"

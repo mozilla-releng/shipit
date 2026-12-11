@@ -33,6 +33,7 @@ import ErrorPanel from '../../components/ErrorPanel';
 import maybeShorten from '../../components/text';
 import {
   getBranches,
+  getBranchHeads,
   getPushes,
   getVersion,
   isGitHubRepo,
@@ -166,11 +167,13 @@ export default function NewRelease() {
     async function fetchPushes() {
       try {
         setPushesLoading(true);
-        const pushes = await getPushes(
-          selectedBranch.repo,
-          isGitHubRepo(selectedBranch.repo) ? selectedBranch.branch : null,
-          abortController.signal,
-        );
+        const pushes = selectedBranch.suggestBranchHeads
+          ? await getBranchHeads(selectedBranch.repo, abortController.signal)
+          : await getPushes(
+              selectedBranch.repo,
+              isGitHubRepo(selectedBranch.repo) ? selectedBranch.branch : null,
+              abortController.signal,
+            );
         setSuggestedRevisions(
           pushes.filter((push) => push.desc.indexOf('DONTBUILD') === -1),
         );
@@ -190,7 +193,11 @@ export default function NewRelease() {
     setError(null);
     fetchPushes();
     return () => abortController.abort();
-  }, [selectedBranch.repo, selectedBranch.branch]);
+  }, [
+    selectedBranch.repo,
+    selectedBranch.branch,
+    selectedBranch.suggestBranchHeads,
+  ]);
 
   useEffect(() => {
     if (revision === '' || !selectedBranch?.repo || !selectedProduct) {
