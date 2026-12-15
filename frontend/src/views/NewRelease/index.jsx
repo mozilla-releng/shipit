@@ -18,9 +18,9 @@ import Typography from '@mui/material/Typography';
 import { DateTimePicker, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
+import { formatDistanceToNow } from 'date-fns';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import TimeAgo from 'react-timeago';
 import { makeStyles } from 'tss-react/mui';
 import {
   guessBuildNumber,
@@ -382,7 +382,7 @@ export default function NewRelease() {
           className={classes.lessImportantData}
           key={branch.branch}
         >
-          updated <TimeAgo date={branch.date} />
+          updated {formatDistanceToNow(branch.date, { addSuffix: true })}
         </Box>,
       );
     }
