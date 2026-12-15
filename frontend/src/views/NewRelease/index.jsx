@@ -111,6 +111,7 @@ export default function NewRelease() {
 
   const handleProduct = (product) => {
     reset();
+    setSelectedRepository('');
     setSelectedProduct(product);
   };
 
@@ -148,7 +149,10 @@ export default function NewRelease() {
 
     setError(null);
     fetchBranches();
-    return () => abortController.abort();
+    return () => {
+      abortController.abort();
+      setBranchesLoading(false);
+    };
   }, [selectedRepository?.repo]);
 
   const handleBranch = (branch) => {
