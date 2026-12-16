@@ -24,6 +24,17 @@ export default {
             enableReleaseEta: false,
             disableable: true,
           },
+          {
+            // Every `mach try` push creates its own branch: the release
+            // branch is a fixed name and revisions are the branch tips.
+            prettyName: 'firefox-dev',
+            project: 'firefox-dev',
+            branch: 'firefox-dev',
+            repo: 'https://github.com/mozilla-firefox/firefox-dev',
+            suggestBranchHeads: true,
+            enableReleaseEta: false,
+            disableable: true,
+          },
         ],
         enablePartials: true,
         canTogglePartials: true,
@@ -39,6 +50,17 @@ export default {
             project: 'try',
             branch: 'try',
             repo: 'https://hg.mozilla.org/try',
+            enableReleaseEta: false,
+            disableable: true,
+          },
+          {
+            // Every `mach try` push creates its own branch: the release
+            // branch is a fixed name and revisions are the branch tips.
+            prettyName: 'firefox-dev',
+            project: 'firefox-dev',
+            branch: 'firefox-dev',
+            repo: 'https://github.com/mozilla-firefox/firefox-dev',
+            suggestBranchHeads: true,
             enableReleaseEta: false,
             disableable: true,
           },
@@ -59,6 +81,17 @@ export default {
             repo: 'https://hg.mozilla.org/try',
             enableReleaseEta: false,
             versionFile: 'mobile/android/version.txt',
+            disableable: true,
+          },
+          {
+            // Every `mach try` push creates its own branch: the release
+            // branch is a fixed name and revisions are the branch tips.
+            prettyName: 'firefox-dev',
+            project: 'firefox-dev',
+            branch: 'firefox-dev',
+            repo: 'https://github.com/mozilla-firefox/firefox-dev',
+            suggestBranchHeads: true,
+            enableReleaseEta: false,
             disableable: true,
           },
         ],

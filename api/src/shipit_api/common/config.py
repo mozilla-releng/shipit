@@ -520,14 +520,17 @@ for addon in SYSTEM_ADDONS:
 ALLOW_PHASE_SKIPPING = {
     "devedition": {
         "try": True,
+        "firefox-dev": True,
         "mozilla-beta": True,
     },
     "firefox": {
         "try": True,
+        "firefox-dev": True,
         "mozilla-beta": True,
     },
     "firefox-android": {
         "try": True,
+        "firefox-dev": True,
         "mozilla-beta": True,
     },
     "app-services": {

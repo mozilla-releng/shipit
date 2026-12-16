@@ -132,6 +132,12 @@ def list_github_branches(owner, repo, limit=100):
                 target {
                   ... on Commit {
                     committedDate
+                    oid
+                    messageHeadline
+                    author {
+                      email
+                      name
+                    }
                   }
                 }
               }
@@ -147,7 +153,18 @@ def list_github_branches(owner, repo, limit=100):
         page = content["data"]["repository"]["refs"]["pageInfo"]
 
         nodes = content["data"]["repository"]["refs"]["nodes"]
-        branches.extend([{"committer_date": node["target"]["committedDate"], "name": node["name"]} for node in nodes])
+        branches.extend(
+            [
+                {
+                    "author": "{} <{}>".format(node["target"]["author"]["name"], node["target"]["author"]["email"]),
+                    "committer_date": node["target"]["committedDate"],
+                    "message": node["target"]["messageHeadline"],
+                    "name": node["name"],
+                    "revision": node["target"]["oid"],
+                }
+                for node in nodes
+            ]
+        )
 
     return branches
 

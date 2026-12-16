@@ -123,6 +123,25 @@ export async function getPushes(repo, branch, signal) {
   return latestPushes;
 }
 
+/**
+ * Get the tips of a GitHub repo's branches, most recent first, in the same
+ * format as getPushes. Useful for repos where every push creates a branch,
+ * like firefox-dev with `mach try`.
+ */
+export async function getBranchHeads(repo, signal) {
+  const { repoOwner, repoName } = extractGithubRepoOwnerAndName(repo);
+  const rawData = await getGithubBranches(repoOwner, repoName, signal);
+
+  return rawData
+    .map((branch) => ({
+      author: branch.author,
+      date: new Date(branch.committer_date),
+      desc: branch.message,
+      node: branch.revision,
+    }))
+    .sort((a, b) => b.date - a.date);
+}
+
 export async function getBranches(repo, signal) {
   if (!isGitHubRepo(repo)) {
     throw new Error('Only GitHub repositories are supported.');

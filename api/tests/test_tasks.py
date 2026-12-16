@@ -140,11 +140,45 @@ def test_extract_our_flavors_warnings(caplog, avail_flavors, expected_records, e
         ("https://github.com/mozilla-mobile/firefox-android", "firefox-android", does_not_raise(), "mobile"),
         ("https://github.com/mozilla-releng/staging-firefox-android", "firefox-android", does_not_raise(), "mobile"),
         ("https://github.com/mozilla-mobile/mozilla-vpn-client", "firefox-android", does_not_raise(), "mozillavpn"),
+        ("https://github.com/mozilla-firefox/firefox-dev", "firefox", does_not_raise(), "gecko"),
     ),
 )
 def test_get_trust_domain(repo_url, product, expectation, trust_domain):
     with expectation:
         assert tasks.get_trust_domain(repo_url, product) == trust_domain
+
+
+@pytest.mark.parametrize(
+    "repo_url, project, product, expected_route",
+    (
+        ("https://hg.mozilla.org/try", "try", "firefox", "gecko.v2.try.revision.abc123.taskgraph.decision"),
+        (
+            "https://github.com/mozilla-firefox/firefox-dev",
+            "my-branch",
+            "firefox",
+            "gecko.v2.firefox-dev.revision.abc123.taskgraph.decision",
+        ),
+        (
+            "https://github.com/mozilla-mobile/staging-firefox-ios",
+            "main",
+            "firefox-ios",
+            "mobile.v2.staging-firefox-ios.revision.abc123.taskgraph.decision",
+        ),
+        (
+            "https://github.com/mozilla/enterprise-firefox-try",
+            "foo",
+            "thunderbird-enterprise",
+            "enterprise.v2.enterprise-firefox-try.revision.abc123.taskgraph.comm-decision",
+        ),
+    ),
+)
+def test_find_decision_task_id(repo_url, project, product, expected_route):
+    tasks.find_decision_task_id.cache_clear()
+    index = mock.MagicMock()
+    index.findTask.return_value = {"taskId": "decisionTaskId"}
+    with mock.patch.object(tasks, "get_service", return_value=index):
+        assert tasks.find_decision_task_id(repo_url, project, "abc123", product) == "decisionTaskId"
+    index.findTask.assert_called_once_with(expected_route)
 
 
 @pytest.mark.parametrize(
