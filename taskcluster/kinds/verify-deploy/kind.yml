@@ -1,0 +1,36 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+---
+
+loader: taskgraph.loader.transform:loader
+
+kind-dependencies:
+    - push-js
+    - push-image
+
+transforms:
+    - shipit_taskgraph.transforms.verify_deploy:transforms
+    - taskgraph.transforms.run:transforms
+    - taskgraph.transforms.task:transforms
+
+task-defaults:
+    run-on-tasks-for: ["github-push"]
+    worker-type: t-linux
+    worker:
+        docker-image: {in-tree: python312}
+        max-run-time: 900
+    dependencies:
+        push-js: push-js-frontend
+        push-admin: push-image-shipit-admin
+        push-public: push-image-shipit-public
+    run:
+        using: run-task
+        checkout:
+            shipit: {}
+        cwd: '{checkout}'
+        command: python3 taskcluster/scripts/verify-deploy.py
+
+tasks:
+    shipit:
+        description: "Check the deployed Ship It frontend, its assets, and the API heartbeat"
