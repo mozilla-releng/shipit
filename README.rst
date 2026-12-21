@@ -122,7 +122,7 @@ The easiest way is to purge docker and the local repository.
 Deployed Environments
 ---------------------
 
-We have a number of deployed Ship It environments. All of the backends respond to pushes to different Docker tags in https://hub.docker.com/r/mozilla/release-services. Each frontend has its own S3 bucket that is deployed to as part of CI on a particular branch. Below are further details about each:
+We have a number of deployed Ship It environments. Each one is deployed as part of CI on a particular branch. The backend is two Docker images, `docker.io/mozilla/releng-shipit-admin <https://hub.docker.com/r/mozilla/releng-shipit-admin>`_ and `docker.io/mozilla/releng-shipit-public <https://hub.docker.com/r/mozilla/releng-shipit-public>`_. Each push tags them with the branch name (for example ``dev`` or ``production``), and also adds an archive tag ``<branch>-<YYYYmmddHHMMSS>``. Each frontend has its own S3 bucket. Below are further details about each:
 
 
 Production
@@ -130,7 +130,7 @@ Production
 Deploys in response to pushes to the ``production`` branch, if the ``CloudOps Stage`` deployment in successful (see below).
 
 - Backend URL: https://shipit-api.mozilla-releng.net
-- Backend Dockerhub Tag: ``shipit_api_dockerflow_production``
+- Backend Docker images, tag ``production``: `docker.io/mozilla/releng-shipit-admin <https://hub.docker.com/r/mozilla/releng-shipit-admin?tag=production>`_ and `docker.io/mozilla/releng-shipit-public <https://hub.docker.com/r/mozilla/releng-shipit-public?tag=production>`_
 - Taskcluster Secret: project/releng/shipit/deploy
 - Taskcluster Client ID: project/releng/shipit/production
 - Frontend URL: https://shipit.mozilla-releng.net/
@@ -145,7 +145,7 @@ Dev
 Deploys in response to pushes to the ``dev`` branch.
 
 - Backend URL: https://api.shipit.staging.mozilla-releng.net
-- Backend Dockerhub Tag: ``shipit_api_dockerflow_staging``
+- Backend Docker images, tag ``dev``: `docker.io/mozilla/releng-shipit-admin <https://hub.docker.com/r/mozilla/releng-shipit-admin?tag=dev>`_ and `docker.io/mozilla/releng-shipit-public <https://hub.docker.com/r/mozilla/releng-shipit-public?tag=dev>`_
 - Taskcluster Secret: project/releng/shipit/deploy
 - Taskcluster Client ID: project/releng/shipit/production (yes, the same as production)
 - Frontend URL: https://shipit.staging.mozilla-releng.net/
