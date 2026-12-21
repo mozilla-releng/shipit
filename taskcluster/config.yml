@@ -34,6 +34,7 @@ workers:
 deploy:
     dev:
         frontend-bucket: "relengstatic-staging-shipitfrontend-static-website"
+        frontend-url: "https://shipit.staging.mozilla-releng.net/"
         frontend-taskcluster-root-url: "https://firefox-ci-tc.services.mozilla.com"
         shipit-public-api-url: "https://public-dev.shipitapi.nonprod.cloudops.mozgcp.net"
         shipit-api-url: "https://api.shipit.staging.mozilla-releng.net"
