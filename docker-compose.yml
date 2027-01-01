@@ -9,7 +9,7 @@ services:
         APP_TYPE: admin
         SRC: .
         UV_VERSION: "0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09"
-        PYTHON_VERSION: "3.12@sha256:b6c8b3cdda79aab46623f5a2c4a2262cc0f01d430dd5aab7f704c6f39d4bb1ba"
+        PYTHON_VERSION: "3.12@sha256:6a5147c10864953ec4f0bfb231392018cf6eef451f6226a1355f8009864d4a31"
     ports:
       - "8015:8015"
     # Mounting these three specific volumes is done to ensure that autoreloading
@@ -58,7 +58,7 @@ services:
         APP_TYPE: public
         SRC: .
         UV_VERSION: "0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09"
-        PYTHON_VERSION: "3.12@sha256:b6c8b3cdda79aab46623f5a2c4a2262cc0f01d430dd5aab7f704c6f39d4bb1ba"
+        PYTHON_VERSION: "3.12@sha256:6a5147c10864953ec4f0bfb231392018cf6eef451f6226a1355f8009864d4a31"
     ports:
       - "8016:8016"
     # See comment on the api container for the reasoning behind these mounts
