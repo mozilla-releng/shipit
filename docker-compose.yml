@@ -8,7 +8,7 @@ services:
       args:
         APP_TYPE: admin
         SRC: .
-        UV_VERSION: "0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09"
+        UV_VERSION: "0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f"
         PYTHON_VERSION: "3.12@sha256:b6c8b3cdda79aab46623f5a2c4a2262cc0f01d430dd5aab7f704c6f39d4bb1ba"
     ports:
       - "8015:8015"
@@ -57,7 +57,7 @@ services:
       args:
         APP_TYPE: public
         SRC: .
-        UV_VERSION: "0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09"
+        UV_VERSION: "0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f"
         PYTHON_VERSION: "3.12@sha256:b6c8b3cdda79aab46623f5a2c4a2262cc0f01d430dd5aab7f704c6f39d4bb1ba"
     ports:
       - "8016:8016"
