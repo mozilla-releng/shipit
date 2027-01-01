@@ -78,7 +78,7 @@ services:
       - api
 
   db:
-    image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    image: postgres:15@sha256:5d4ebd8c2a83b1322d09de54bbc5cf9aa452dad0437209204f6410603599b538
     ports:
       - "5432:5432"
     volumes:
@@ -95,7 +95,7 @@ services:
       retries: 5
 
   ui:
-    image: node:26@sha256:dbb2466ce9312874d6fb2e7424c0b85a11ba3da17d1c322d0760c78c47d031ff
+    image: node:26@sha256:92161bd46fb90ae229ff170d73c37f231bb152f52d2264b72b8ac5d00c760f21
     ports:
       - "8010:8010"
     volumes:
